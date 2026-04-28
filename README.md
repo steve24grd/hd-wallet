@@ -47,6 +47,10 @@ bun run dev
 
 Open `http://localhost:3000`.
 
+## Docs
+
+- [Wallet derivation and transfer signing](docs/wallet-derivation-and-transfer-signing.md)
+
 ## Checks
 
 ```bash
