@@ -89,6 +89,28 @@ export async function getMasterKeypair(config: WalletConfig & { mnemonic: string
   return keypairFromMnemonic(config.mnemonic, config.masterDerivationPath);
 }
 
+export async function resolveSenderKeypair(
+  from: string | undefined,
+  config: WalletConfig & { mnemonic: string },
+): Promise<Keypair> {
+  const sender = from?.trim() || "master";
+  if (sender === "master") {
+    return getMasterKeypair(config);
+  }
+
+  const derivedMatch = /^derived:(\d+)$/.exec(sender);
+  if (derivedMatch) {
+    const index = Number.parseInt(derivedMatch[1]!, 10);
+    return keypairFromMnemonic(config.mnemonic, derivationPathForAccount(index));
+  }
+
+  if (sender.startsWith("m/")) {
+    return keypairFromMnemonic(config.mnemonic, sender);
+  }
+
+  throw new Error("Sender wallet must be master, derived:<index>, or a controlled derivation path.");
+}
+
 export async function getConfigSummary(env: EnvSource = Bun.env): Promise<ConfigSummary> {
   const config = readWalletConfig(env);
   const masterAddress = config.mnemonic
@@ -194,12 +216,12 @@ export async function requestFaucetSol(
 }
 
 export async function transferSol(
-  options: { to: string; sol: string | number },
+  options: { from?: string; to: string; sol: string | number },
   env: EnvSource = Bun.env,
 ): Promise<{ from: string; to: string; lamports: number; sol: string; signature: string }> {
   const config = readRequiredWalletConfig(env);
   const connection = createConnection(config);
-  const from = await getMasterKeypair(config);
+  const from = await resolveSenderKeypair(options.from, config);
   const to = publicKeyFromAddress(options.to);
   const lamports = lamportsToSafeNumber(parseSolToLamports(options.sol));
   const transaction = new Transaction().add(

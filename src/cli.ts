@@ -99,12 +99,13 @@ program
 
 program
   .command("transfer")
-  .description("Transfer SOL from the configured master wallet to a target wallet")
+  .description("Transfer SOL from a controlled wallet to a target wallet")
+  .option("--from <sender>", "master, derived:<index>, or a controlled derivation path", "master")
   .requiredOption("--to <address>", "target Solana wallet address")
   .option("--sol <amount>", "amount of SOL", "0.1")
-  .action(async (options: { to: string; sol: string }) => {
+  .action(async (options: { from: string; to: string; sol: string }) => {
     printJson({
-      transfer: await transferSol({ to: options.to, sol: options.sol }),
+      transfer: await transferSol({ from: options.from, to: options.to, sol: options.sol }),
     });
   });
 

@@ -99,6 +99,7 @@ export async function handleApiRequest(request: Request, env: EnvSource = Bun.en
       const body = await readJson(request);
       return json({
         transfer: await transferSol({
+          from: stringValue(body, "from", "master"),
           to: stringValue(body, "to"),
           sol: stringValue(body, "sol", "0.1"),
         }, env),

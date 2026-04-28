@@ -36,6 +36,7 @@ bun run wallet balance --count 3
 bun run wallet faucet --to master --sol 1
 bun run wallet faucet --to derived:1 --sol 1
 bun run wallet transfer --to <TARGET_WALLET_ADDRESS> --sol 0.1
+bun run wallet transfer --from derived:1 --to <TARGET_WALLET_ADDRESS> --sol 0.1
 ```
 
 ## React UI

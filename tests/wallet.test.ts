@@ -8,7 +8,7 @@ import {
   deriveAddresses,
   generateMnemonic,
 } from "../src/wallet/derivation.ts";
-import { lamportsToSolString, parseSolToLamports } from "../src/wallet/solana.ts";
+import { lamportsToSolString, parseSolToLamports, resolveSenderKeypair } from "../src/wallet/solana.ts";
 
 const mnemonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 
@@ -48,6 +48,22 @@ describe("mnemonics and derivation", () => {
       "m/44'/501'/2'/0'",
     ]);
     expect(new Set(addresses.map((entry) => entry.address)).size).toBe(3);
+  });
+
+  test("resolves controlled transfer senders", async () => {
+    const config = readWalletConfig({
+      SOLANA_NETWORK: "devnet",
+      SOLANA_MNEMONIC: mnemonic,
+      MASTER_DERIVATION_PATH: "m/44'/501'/0'/0'",
+    }) as ReturnType<typeof readWalletConfig> & { mnemonic: string };
+
+    const master = await resolveSenderKeypair("master", config);
+    const derivedByIndex = await resolveSenderKeypair("derived:1", config);
+    const derivedByPath = await resolveSenderKeypair("m/44'/501'/1'/0'", config);
+
+    expect(master.publicKey.toBase58()).toBe((await deriveAddress(mnemonic, "m/44'/501'/0'/0'")).address);
+    expect(derivedByIndex.publicKey.toBase58()).toBe(derivedByPath.publicKey.toBase58());
+    await expect(resolveSenderKeypair("external-address", config)).rejects.toThrow("Sender wallet");
   });
 });
 

@@ -44,6 +44,13 @@ type Activity = {
   detail: string;
 };
 
+type SenderOption = {
+  value: string;
+  label: string;
+  address: string;
+  path: string;
+};
+
 const defaultPath = "m/44'/501'/0'/0'";
 
 async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -81,6 +88,7 @@ function App() {
   const [path, setPath] = useState(defaultPath);
   const [count, setCount] = useState("3");
   const [targetWallet, setTargetWallet] = useState("");
+  const [transferSender, setTransferSender] = useState("master");
   const [transferAmount, setTransferAmount] = useState("0.1");
   const [faucetRecipient, setFaucetRecipient] = useState("master");
   const [faucetAmount, setFaucetAmount] = useState("1");
@@ -99,6 +107,42 @@ function App() {
   const masterBalance = useMemo(
     () => balances.find((balance) => balance.label === "Master wallet"),
     [balances],
+  );
+
+  const transferSenderOptions = useMemo<SenderOption[]>(() => {
+    const options: SenderOption[] = [];
+    const seenPaths = new Set<string>();
+
+    if (config?.masterAddress) {
+      options.push({
+        value: "master",
+        label: "Master wallet",
+        address: config.masterAddress,
+        path: config.masterDerivationPath,
+      });
+      seenPaths.add(config.masterDerivationPath);
+    }
+
+    addresses.forEach((entry) => {
+      if (!entry.address || seenPaths.has(entry.path)) {
+        return;
+      }
+
+      options.push({
+        value: entry.path,
+        label: `Address ${options.length}`,
+        address: entry.address,
+        path: entry.path,
+      });
+      seenPaths.add(entry.path);
+    });
+
+    return options;
+  }, [addresses, config?.masterAddress, config?.masterDerivationPath]);
+
+  const selectedTransferSender = useMemo(
+    () => transferSenderOptions.find((option) => option.value === transferSender) ?? transferSenderOptions[0],
+    [transferSender, transferSenderOptions],
   );
 
   function addActivity(tone: Activity["tone"], label: string, detail: string) {
@@ -195,12 +239,12 @@ function App() {
     await run(
       "transfer",
       async () =>
-        api<{ transfer: { to: string; sol: string; signature: string } }>("/api/transfer", {
+        api<{ transfer: { from: string; to: string; sol: string; signature: string } }>("/api/transfer", {
           method: "POST",
-          body: JSON.stringify({ to: targetWallet, sol: transferAmount }),
+          body: JSON.stringify({ from: selectedTransferSender?.value ?? transferSender, to: targetWallet, sol: transferAmount }),
         }),
       ({ transfer }) => {
-        addActivity("success", "Transfer", `${transfer.sol} SOL to ${shortAddress(transfer.to)}`);
+        addActivity("success", "Transfer", `${transfer.sol} SOL from ${shortAddress(transfer.from)} to ${shortAddress(transfer.to)}`);
         void refreshBalances();
       },
     );
@@ -237,6 +281,12 @@ function App() {
       void refreshBalances();
     }
   }, [config?.hasMnemonic]);
+
+  useEffect(() => {
+    if (transferSenderOptions.length && !transferSenderOptions.some((option) => option.value === transferSender)) {
+      setTransferSender(transferSenderOptions[0]!.value);
+    }
+  }, [transferSender, transferSenderOptions]);
 
   const hasMnemonic = Boolean(config?.hasMnemonic);
 
@@ -385,10 +435,21 @@ function App() {
               <div className="panel-header">
                 <div>
                   <h2>Transfer</h2>
-                  <p>Target wallet</p>
+                  <p>Sender and target</p>
                 </div>
                 <Send size={18} />
               </div>
+              <label>
+                From wallet
+                <select value={selectedTransferSender?.value ?? ""} onChange={(event) => setTransferSender(event.target.value)}>
+                  {transferSenderOptions.map((option) => (
+                    <option value={option.value} key={option.value}>
+                      {option.label} · {shortAddress(option.address)}
+                    </option>
+                  ))}
+                </select>
+                <code className="label-detail">{selectedTransferSender?.path ?? "No controlled wallet"}</code>
+              </label>
               <label>
                 Target wallet
                 <input value={targetWallet} onChange={(event) => setTargetWallet(event.target.value)} />
@@ -398,8 +459,13 @@ function App() {
                 <input value={transferAmount} onChange={(event) => setTransferAmount(event.target.value)} />
               </label>
               <div className="split-actions">
-                <button className="button full" type="button" onClick={() => void transfer()} disabled={!hasMnemonic || !targetWallet.trim()}>
-                  <Send size={16} />
+                <button
+                  className="button full"
+                  type="button"
+                  onClick={() => void transfer()}
+                  disabled={!hasMnemonic || !selectedTransferSender || !targetWallet.trim() || busy === "transfer"}
+                >
+                  {busy === "transfer" ? <Loader2 className="spin" size={16} /> : <Send size={16} />}
                   Transfer
                 </button>
                 <button className="icon-button" type="button" onClick={() => void refreshBalances()} aria-label="Check target wallet balance">
