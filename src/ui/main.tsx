@@ -289,6 +289,11 @@ function App() {
   }, [transferSender, transferSenderOptions]);
 
   const hasMnemonic = Boolean(config?.hasMnemonic);
+  const explorerUrl = config?.masterAddress
+    ? `https://solscan.io/account/${config.masterAddress}?cluster=devnet`
+    : null;
+  const explorerDisplayUrl = explorerUrl ?? "https://solscan.io/account/<address>?cluster=devnet";
+  const faucetUrl = "https://faucet.solana.com/";
 
   return (
     <main className="app-shell">
@@ -314,6 +319,23 @@ function App() {
             <div className="meta-row">
               <span className="status-chip">{config?.network ?? "Devnet"}</span>
               <span>{config?.rpcUrl ?? "Loading RPC"}</span>
+            </div>
+            <div className="network-links" aria-label="Network links">
+              {explorerUrl ? (
+                <a className="network-link" href={explorerUrl} target="_blank" rel="noreferrer">
+                  <span className="network-link-label">Explorer</span>
+                  <span className="network-link-url">{explorerDisplayUrl}</span>
+                </a>
+              ) : (
+                <span className="network-link disabled">
+                  <span className="network-link-label">Explorer</span>
+                  <span className="network-link-url">{explorerDisplayUrl}</span>
+                </span>
+              )}
+              <a className="network-link" href={faucetUrl} target="_blank" rel="noreferrer">
+                <span className="network-link-label">Faucet</span>
+                <span className="network-link-url">{faucetUrl}</span>
+              </a>
             </div>
           </div>
           <div className="topbar-actions">

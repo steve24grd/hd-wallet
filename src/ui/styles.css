@@ -150,6 +150,7 @@ h2 {
 p,
 label,
 .meta-row,
+.network-links,
 .summary-panel span,
 .table-head,
 .activity span {
@@ -170,8 +171,56 @@ label,
 }
 
 .meta-row {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 14px;
   margin-top: 9px;
-  flex-wrap: wrap;
+  max-width: min(760px, 100%);
+}
+
+.network-links {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+  max-width: min(760px, 100%);
+}
+
+.network-link {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 14px;
+  width: 100%;
+  max-width: 100%;
+  color: var(--accent-strong);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.network-link:not(.disabled):hover .network-link-url {
+  text-decoration: underline;
+}
+
+.network-link.disabled {
+  color: var(--muted);
+}
+
+.network-link-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding-left: 10px;
+  color: var(--accent-strong);
+}
+
+.network-link.disabled .network-link-label {
+  color: var(--muted);
+}
+
+.network-link-url {
+  overflow-wrap: anywhere;
+  font-weight: 600;
 }
 
 .status-chip {
